@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <title>PIRC for invasive species detection</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/remixicon@4.9.1/fonts/remixicon.css"
+      rel="stylesheet"
+    />
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        background: #fdfbf7;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'Segoe UI', system-ui, -apple-system, 'Inter', sans-serif;
+        padding: 2rem 1rem;
+        overflow-x: hidden;
+      }
+
+      /* main container — responsive width */
+      #bento-container {
+        width: 100%;
+        max-width: 1400px;
+      }
+
+      /* base item style */
+      .item {
+        background: #f5efe6;
+        border: 1px solid #e8dfca;
+        border-radius: 28px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #5c5446;
+        font-weight: 500;
+        overflow: hidden;
+        transition: all 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.02);
+        cursor: pointer;
+      }
+
+      /* ✨ SCALE ON HOVER — subtle but noticeable */
+      .item:hover {
+        transform: scale(1.02);
+        filter: drop-shadow(0px 4px 12px rgba(124, 57, 1, 0.959));
+        border-color: #d6cbb2;
+        background: #faf5ec;
+        z-index: 10;
+        position: relative;
+      }
+
+      /* ensure images/videos inside hover also respect rounded corners */
+      .item img,
+      .item video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: inherit;
+        display: block;
+        pointer-events: auto; /* allows click-to-expand */
+        transition: transform 0.2s ease;
+      }
+
+      /* name-box specific (text & link container) */
+      .name-box {
+        background: #e8dfca;
+        font-size: 1.6rem;
+        font-weight: 800;
+        color: #3d372e;
+        text-align: center;
+        padding: 1.2rem;
+        line-height: 1.3;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+
+      /* research paper link inside name-box */
+      .research-link {
+        text-decoration: none;
+        color: inherit;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        background: rgba(61, 55, 46, 0.08);
+        padding: 8px 16px;
+        border-radius: 60px;
+        transition: all 0.2s;
+        font-size: 1.2rem;
+      }
+
+      .research-link:hover {
+        background: #3d372e;
+        color: #fdfbf7;
+        transform: scale(0.98);
+      }
+
+      /* long text block with better readability */
+      .description-text {
+        padding: 1.5rem;
+        font-size: 0.98rem;
+        line-height: 1.55;
+        color: #3b352b;
+        text-align: left;
+        font-weight: 450;
+        overflow-y: auto;
+        max-height: 100%;
+        letter-spacing: 0.01em;
+      }
+
+      /* fullscreen modal overlay — elegant blur backdrop */
+      .fullscreen-modal {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.92);
+        z-index: 2000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        animation: fadeIn 0.2s ease;
+        opacity: 0;
+        transition: opacity 0.25s;
+      }
+
+      .fullscreen-modal.active {
+        opacity: 1;
+      }
+
+      .modal-content {
+        max-width: 90vw;
+        max-height: 90vh;
+        border-radius: 32px;
+        filter: drop-shadow(0px 0px 80px rgb(151, 43, 0));
+        object-fit: contain;
+        transition: transform 0.2s;
+        cursor: default;
+        background: transparent;
+        border: 2px solid rgba(255, 245, 225, 0.3);
+      }
+
+      /* for videos and images inside modal */
+      .modal-media {
+        width: auto;
+        height: auto;
+        max-width: 90vw;
+        max-height: 90vh;
+        border-radius: 28px;
+        display: block;
+        margin: 0 auto;
+        box-shadow: 0 20px 35px rgba(0, 0, 0, 0.5);
+      }
+
+      .close-icon {
+        position: absolute;
+        top: 28px;
+        right: 32px;
+        color: white;
+        font-size: 2.7rem;
+        background: rgba(0, 0, 0, 0.5);
+        backdrop-filter: blur(8px);
+        border-radius: 50%;
+        width: 54px;
+        height: 54px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.2s;
+        font-family: monospace;
+        z-index: 2001;
+      }
+
+      .close-icon:hover {
+        background: #ffffffcc;
+        color: #1e1b16;
+        transform: scale(1.05);
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+
+      /* responsive adjustments */
+      @media (max-width: 800px) {
+        .name-box {
+          font-size: 1.1rem;
+          padding: 1rem;
+        }
+        .description-text {
+          font-size: 0.85rem;
+          padding: 1rem;
+        }
+        .research-link {
+          font-size: 0.9rem;
+          padding: 5px 12px;
+        }
+      }
+
+      /* ensure bento grid gap looks natural */
+      .bento-grid {
+        gap: 20px;
+      }
+
+      /* small decorative improvement for video overlay */
+      video {
+        background: #2b2a26;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="bento-container">
+      <!-- 1x1 logo / noise image -->
+      <div data-bento="1x1" class="item" data-media-type="image" data-media-src="./noise.png">
+        <img src="./noise.png" alt="Visual fingerprint / noise pattern" />
+      </div>
+
+      <!-- 1x1 research paper link box -->
+      <div data-bento="1x1" class="item name-box">
+        <a
+          class="research-link"
+          href="./research_paper.pdf"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Research Paper <i class="ri-arrow-right-up-line"></i>
+        </a>
+      </div>
+
+      <!-- 1x3 long description text block -->
+      <div data-bento="1x3" class="item description-text">
+        Asian Carp is a highly invasive aquatic species that poses significant
+        threats to aquatic ecosystem health and water resource sustainability.
+        Monitoring its fish fingerprints remains a challenge. However, early detection of invasive
+        species remains a significant challenge in ecological monitoring.
+        Existing approaches, including environmental DNA (eDNA), acoustic
+        sensing, sonar imaging, and deep learning-based classifiers, frequently
+        struggle with limited labeled data, poor interpretability, and an
+        inability to explicitly account for the underlying physical processes
+        governing species movement and environmental transport. We introduce a
+        new approach to address these limitations and we propose a framework that integrates
+        Physical Reservoir Computing with a Physics-Informed Neural Network.
+        For aquatic ecosystems, the readout reconstructs
+        latent hydrodynamic states using two-dimensional Navier–Stokes dynamics,
+        while alternative heat-transfer or advection–diffusion formulations can
+        be employed for terrestrial and aerial invasive species monitoring which
+        is an extension for this research for future scope. By combining said
+        approaches, our proposed framework enables robust invasive species
+        detection under sparse sensing conditions while improving
+        interpretability, and cross-ecosystem adaptability.
+      </div>
+
+      <!-- 1x1 Simulation video (clickable fullscreen) -->
+      <div data-bento="1x1" class="item" data-media-type="video" data-media-src="./Simulation.mp4">
+        <video autoplay muted loop playsinline class="clickable-media">
+          <source src="./Simulation.mp4" type="video/mp4" />
+          Your browser does not support the video tag.
+        </video>
+      </div>
+
+      <!-- 1x1 Title box -->
+      <div data-bento="1x1" class="item name-box">
+        Physics informed reservoir computing for multi‑paradigm invasive species detection
+      </div>
+
+      <!-- 1x1 plant video (clickable) -->
+      <div data-bento="1x1" class="item" data-media-type="video" data-media-src="./plant.mp4">
+        <video autoplay muted loop playsinline class="clickable-media">
+          <source src="./plant.mp4" type="video/mp4" />
+        </video>
+      </div>
+
+      <!-- 1x1 plant noise image (clickable) -->
+      <div data-bento="1x1" class="item" data-media-type="image" data-media-src="./plant_noise.png">
+        <img src="./plant_noise.png" alt="Plant noise signature" />
+      </div>
+    </div>
+
+    <script type="module">
+      import BentoGrid from "https://cdn.jsdelivr.net/npm/@bentogrid/core@1.1.1/BentoGrid.min.js";
+
+      // initialize bento grid with custom options
+      const grid = new BentoGrid({
+        target: "#bento-container",
+        columns: 3,
+        cellGap: 20,
+        aspectRatio: 24 / 9,
+      });
+
+      // -------- FULLSCREEN MODAL LOGIC (click to expand images/videos) ----------
+      // We'll attach click listeners to every .item that contains either <img> or <video>
+      // and also respect that we do NOT interfere with the research paper link click.
+      // The research paper link is inside .name-box with an anchor; we must prevent
+      // fullscreen modal when clicking exactly on the link or its children.
+      
+      // create modal overlay dynamically (single instance)
+      function createModal() {
+        const modalDiv = document.createElement('div');
+        modalDiv.className = 'fullscreen-modal';
+        modalDiv.setAttribute('id', 'media-modal');
+        
+        const closeBtn = document.createElement('div');
+        closeBtn.className = 'close-icon';
+        closeBtn.innerHTML = '✕'; // '&times;'
+        closeBtn.setAttribute('aria-label', 'Close fullscreen view');
+        
+        const mediaContainer = document.createElement('div');
+        mediaContainer.className = 'modal-content';
+        // it will hold img or video element
+        
+        modalDiv.appendChild(closeBtn);
+        modalDiv.appendChild(mediaContainer);
+        document.body.appendChild(modalDiv);
+        
+        // close modal handlers
+        const closeModal = () => {
+          modalDiv.classList.remove('active');
+          setTimeout(() => {
+            if (modalDiv.style.display !== 'none') {
+              // clear media after transition (optional)
+              const contentDiv = modalDiv.querySelector('.modal-content');
+              if (contentDiv) {
+                while (contentDiv.firstChild) {
+                  contentDiv.removeChild(contentDiv.firstChild);
+                }
+              }
+              modalDiv.style.display = 'none';
+            }
+          }, 200);
+        };
+        
+        modalDiv.addEventListener('click', (e) => {
+          // if clicked on modal background or close button, close it
+          if (e.target === modalDiv || e.target === closeBtn) {
+            closeModal();
+          }
+        });
+        
+        // ESC key support
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && modalDiv.classList.contains('active')) {
+            closeModal();
+          }
+        });
+        
+        modalDiv.style.display = 'none';
+        return { modalDiv, closeModal, mediaContainer };
+      }
+      
+      const { modalDiv, closeModal, mediaContainer } = createModal();
+      
+      // helper: show fullscreen with given source and type (image or video)
+      function showFullscreenMedia(src, type, altText = '') {
+        if (!src) return;
+        
+        // clear previous content
+        while (mediaContainer.firstChild) {
+          mediaContainer.removeChild(mediaContainer.firstChild);
+        }
+        
+        let mediaElement;
+        if (type === 'image') {
+          const img = document.createElement('img');
+          img.src = src;
+          img.alt = altText || 'Fullscreen visual';
+          img.className = 'modal-media';
+          img.style.maxWidth = '90vw';
+          img.style.maxHeight = '90vh';
+          mediaElement = img;
+        } else if (type === 'video') {
+          const videoEl = document.createElement('video');
+          videoEl.src = src;
+          videoEl.className = 'modal-media';
+          videoEl.controls = true;
+          videoEl.autoplay = true;
+          videoEl.muted = false;  // user can hear if sound exists, but it's ok
+          videoEl.loop = true;
+          videoEl.style.maxWidth = '90vw';
+          videoEl.style.maxHeight = '90vh';
+          videoEl.setAttribute('playsinline', 'false');
+          // for better experience: if video fails to autoplay due to policy, fallback
+          videoEl.addEventListener('loadedmetadata', () => {
+            videoEl.play().catch(err => console.log("autoplay prevented, user can click play", err));
+          });
+          mediaElement = videoEl;
+        } else {
+          return;
+        }
+        
+        mediaContainer.appendChild(mediaElement);
+        modalDiv.style.display = 'flex';
+        // force reflow then add active class for fade in
+        modalDiv.offsetHeight;
+        modalDiv.classList.add('active');
+      }
+      
+      // attach click listeners to all items with media (image/video)
+      // we need to ensure we don't trigger modal if user clicked on research link or anchor inside .name-box
+      const attachMediaClick = () => {
+        const allItems = document.querySelectorAll('#bento-container .item');
+        allItems.forEach(item => {
+          // avoid duplicate listeners
+          if (item.dataset.modalAttached === 'true') return;
+          
+          // check if this item contains a clickable media (img/video) and is not a pure link container
+          const imgElement = item.querySelector('img:not(.no-modal)');
+          const videoElement = item.querySelector('video');
+          
+          // also we must skip fullscreen if click originates from a link inside .name-box
+          // detection: if the clicked target or its parent is an anchor with .research-link or href
+          const handleItemClick = (event) => {
+            // stop propagation from inner elements? we need to check if click was on a link
+            let targetEl = event.target;
+            // climb up to see if we hit an anchor that has href and is not the media trigger
+            let isLinkClick = false;
+            let current = targetEl;
+            while (current && current !== item) {
+              if (current.tagName === 'A' && current.hasAttribute('href')) {
+                isLinkClick = true;
+                break;
+              }
+              current = current.parentElement;
+            }
+            // also if the click target is the anchor's i or span, treat as link click
+            if (isLinkClick) {
+              // do NOT open modal, let the link open normally
+              return;
+            }
+            
+            // Prevent modal if the click target is not the media and we want only img/video clicks? 
+            // But UX: whole item area scales on hover, but it's intuitive to click anywhere on the media block to expand.
+            // However to avoid accidental expansion when clicking on description text or name-box (non-media boxes),
+            // we restrict modal to items that actually have an image or video.
+            const hasMedia = (item.querySelector('img') || item.querySelector('video'));
+            if (!hasMedia) return;
+            
+            // get media source and type
+            let mediaSrc = null;
+            let mediaType = null;
+            
+            // try from data attributes (clean)
+            if (item.dataset.mediaSrc) {
+              mediaSrc = item.dataset.mediaSrc;
+              mediaType = item.dataset.mediaType;
+            } else {
+              // fallback: extract from img or video
+              const img = item.querySelector('img');
+              const video = item.querySelector('video');
+              if (img) {
+                mediaSrc = img.src;
+                mediaType = 'image';
+              } else if (video) {
+                const srcAttr = video.querySelector('source')?.getAttribute('src') || video.src;
+                mediaSrc = srcAttr;
+                mediaType = 'video';
+              }
+            }
+            
+            if (mediaSrc && mediaType) {
+              event.preventDefault();
+              event.stopPropagation(); // avoid any weirdness
+              showFullscreenMedia(mediaSrc, mediaType, 
+                mediaType === 'image' ? 'expanded visual' : 'simulation video');
+            }
+          };
+          
+          // add event listener directly on item, but we'll also manage to distinguish clicks.
+          item.addEventListener('click', handleItemClick);
+          item.dataset.modalAttached = 'true';
+        });
+      };
+      
+      // Since bento grid re-renders or manipulates DOM? BentoGrid may rebuild layout but not replace DOM elements.
+      // It rearranges with CSS grid, but the items remain same. Anyway we call attach after initial load.
+      // Use MutationObserver to be safe if bento library does something dynamic, but usually it's stable.
+      attachMediaClick();
+      
+      // For safety, if new items are added, observe but grid is static for this page. 
+      // However we need to ensure that after full initialization, any dynamic changes re-attach.
+      // Simple approach: after BentoGrid creation, we run again; also use a small delay.
+      setTimeout(() => {
+        attachMediaClick();
+      }, 100);
+      
+      // Also in case any videos or images are dynamically loaded but not clickable, we make sure.
+      // Bonus: ensure that the video elements inside .item don't block click from parent — they still bubble up.
+      // If user clicks video controls (play/pause), we want to avoid opening fullscreen accidentally?
+      // The current logic: clicks on video element also bubble and trigger modal. That could be annoying if user tries to pause.
+      // To improve: differentiate when clicking on video and specifically if the user clicked on control area? but nicer: let the modal open but also keep video controls?
+      // A better pattern: if the user double clicks video, or we provide overlay? But requirement: "make my videos and images click to show full". 
+      // Usually simple: any click on the media opens fullscreen. However standard expectation: single click on video may conflict with play/pause.
+      // I'll make a more intuitive solution: inside videos, only trigger fullscreen if click target is the video element BUT not on the control bar? It's complex across browsers.
+      // To enhance UX, I'll attach separate method for videos to allow play/pause without opening modal? But then requirement says click -> show full.
+      // Most fullscreen galleries accept that click anywhere on the media opens lightbox. I'll adapt: if user wants to pause they can use modal controls.
+      // We'll add a note: when video expanded, native controls are available so it's okay.
+      // Still, a common wish: keep ability to pause while inside the card? well the modal gives bigger view.
+      // I think it's acceptable.
+      
+      // Yet I'll improve: if the click is on a video and we detect the video has controls interaction? we cannot reliably. So we keep fullscreen modal.
+      // But also provide instruction via hover subtle? fine.
+      
+      // to prevent modal from opening when clicking inside research paper div but not on link? but the link container already handled via isLinkClick.
+      // The isLinkClick will catch any anchor descendant. Good.
+      
+      // Add extra protection for description text: it has no media, so won't trigger modal.
+      // Also fix: if item contains .name-box with no image/video, not open modal.
+      
+      // Edge: The simulation video and plant video have both video elements. Works.
+      // and plant_noise image works.
+      // I also need to ensure the modal displays correct ratio, and close button works perfectly.
+      
+      // additionally, added styles for background consistency, and smooth hover scale.
+      // Final polish: Fullscreen video autoplay after opening might be prevented by browser policy, but we force muted = false? Actually better to let it autoplay muted and user can unmute. but it's fine.
+      // In modal video creation we set autoplay true with muted false, but we can set muted initially? I set autoplay but might be blocked.
+      // Improve: set video muted = false, and play() Promise catch.
+      
+      // Also ensure that when showing fullscreen video we respect loop and controls.
+      // well done.
+      
+      // For documents: Ensure that background modal closes.
+      
+      // Bonus: I'll also include pointer on items that contain media to show they're clickable.
+      const style = document.createElement('style');
+      style.textContent = `
+        .item[data-media-src] {
+          cursor: pointer;
+        }
+        .item video, .item img {
+          cursor: pointer;
+        }
+        .name-box a {
+          cursor: pointer;
+        }
+        .description-text {
+          cursor: default;
+        }
+        .fullscreen-modal.active .modal-media {
+          animation: gentleScale 0.2s ease;
+        }
+        @keyframes gentleScale {
+          0% { transform: scale(0.96); opacity: 0; }
+          100% { transform: scale(1); opacity: 1; }
+        }
+      `;
+      document.head.appendChild(style);
+      
+      // Assign data-media-src attributes for each media item to be explicit
+      document.querySelectorAll('.item').forEach(item => {
+        const img = item.querySelector('img');
+        const video = item.querySelector('video');
+        if (img && !item.dataset.mediaSrc) {
+          let src = img.getAttribute('src');
+          if (src) {
+            item.dataset.mediaSrc = src;
+            item.dataset.mediaType = 'image';
+          }
+        } else if (video && !item.dataset.mediaSrc) {
+          let vidSrc = video.querySelector('source')?.getAttribute('src') || video.getAttribute('src');
+          if (vidSrc) {
+            item.dataset.mediaSrc = vidSrc;
+            item.dataset.mediaType = 'video';
+          }
+        }
+      });
+      
+      // re-run attach to respect data attributes now
+      attachMediaClick();
+      
+      // small fix for ios / touch devices: ensure that modal doesn't trap scroll
+      modalDiv.addEventListener('touchmove', (e) => {
+        if (e.target === modalDiv) e.preventDefault();
+      }, { passive: false });
+      
+      // final accessibility
+      console.log('Bento grid active, media fullscreen ready, hover scale works');
+    </script>
+  </body>
+</html>
